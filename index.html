@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>videy — Free and simple video hosting.</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --btn: #0b1324;
+      --btn-hover: #172542;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --ok: #15803d;
+      --fb: #1877f2;
+      --fb-hover: #1565d8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    .nav {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 22px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .brand.is-locked {
+      pointer-events: none;
+      cursor: default;
+      opacity: 0.85;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .btn-dark {
+      background: var(--btn);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-dark:hover { background: var(--btn-hover); }
+    .btn-dark:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-fb {
+      background: var(--fb);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 11px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-fb:hover { background: var(--fb-hover); }
+    .btn-outline {
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+    .btn-outline:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger {
+      background: transparent;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    #editVideoBtn { display: none !important; }
+
+    /* Home Hero */
+    .home-wrap {
+      flex: 1;
+      width: 100%;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 24px 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2.2rem, 5vw, 3.65rem);
+      line-height: 1.08;
+      letter-spacing: -0.04em;
+      font-weight: 800;
+      color: #0b1324;
+    }
+    .hero-sub {
+      margin: 18px 0 30px;
+      font-size: clamp(1rem, 1.8vw, 1.18rem);
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .btn-hero {
+      background: var(--btn);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      font-size: 0.96rem;
+      padding: 13px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .btn-hero:hover { background: var(--btn-hover); }
+
+    /* Player View */
+    .player-wrap {
+      display: none;
+      width: 100%;
+      max-width: 760px;
+      margin: 16px auto 64px;
+      padding: 0 20px;
+    }
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+    }
+    .video-stage {
+      position: relative;
+      background: #000;
+    }
+    .live-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 5;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(11, 19, 36, 0.74);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      pointer-events: none;
+    }
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+    video { width: 100%; display: block; background: #000; max-height: 72vh; }
+    .player-meta {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .player-title { margin: 0; font-size: 1rem; font-weight: 700; }
+    .player-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Gate Notice */
+    .gate-card {
+      display: none;
+      padding: 36px 24px;
+      text-align: center;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .gate-card.open { display: block; }
+    .gate-title {
+      margin: 0 0 8px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .gate-desc {
+      margin: 0 auto 20px;
+      max-width: 460px;
+      font-size: 0.94rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .gate-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .gate-note {
+      margin-top: 12px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    /* Modal */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-head h2 { margin: 0; font-size: 1.15rem; }
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .field {
+      width: 100%;
+      padding: 11px 13px;
+      margin-bottom: 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.94rem;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+    }
+    .field.is-error {
+      border-color: var(--danger);
+      background: var(--danger-bg);
+    }
+    .slug-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+      margin-bottom: 6px;
+    }
+    .slug-row .field { margin-bottom: 0; flex: 1; }
+    .btn-mini {
+      background: #f8fafc;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-mini:hover { background: #f1f5f9; }
+    .link-preview {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+      word-break: break-all;
+    }
+    .slug-warning {
+      display: none;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--danger);
+      background: var(--danger-bg);
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 11px;
+    }
+    .slug-warning.is-ok {
+      color: var(--ok);
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+    }
+    .label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    .preview-wrap {
+      display: none;
+      margin-bottom: 11px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0f172a;
+    }
+    .preview-wrap img {
+      width: 100%;
+      max-height: 170px;
+      object-fit: cover;
+      display: block;
+    }
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+      min-height: 20px;
+      margin-top: 6px;
+      word-break: break-word;
+    }
+    .status.is-error {
+      color: var(--danger);
+      font-weight: 600;
+    }
+    .share-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+      word-break: break-all;
+    }
+    .share-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" id="brandLink" href="./">videy</a>
+    <div class="nav-actions">
+      <button class="btn-dark" id="navUploadBtn" type="button">Upload</button>
+    </div>
+  </header>
+
+  <main class="home-wrap" id="homeView">
+    <h1 class="hero-title">Upload your videos<br />and share</h1>
+    <p class="hero-sub">Free and simple video hosting.</p>
+    <button class="btn-hero" id="heroUploadBtn" type="button">Upload Video</button>
+  </main>
+
+  <section class="player-wrap" id="playerView">
+    <div class="player-card">
+      <div class="gate-card" id="fbGateCard">
+        <h2 class="gate-title">Follow the page to unlock this video</h2>
+        <p class="gate-desc">
+          Tap <strong>Follow Facebook</strong> on your first visit, then come back and click
+          <strong>Open Video</strong> to watch.
+        </p>
+        <div class="gate-actions">
+          <a class="btn-fb" id="fbFollowLink" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer">
+            Follow Facebook
+          </a>
+          <button class="btn-dark" id="fbUnlockBtn" type="button">Open Video</button>
+        </div>
+        <div class="gate-note" id="fbGateNote">Click 1 of 2: Follow the Facebook page first.</div>
+      </div>
+
+      <div class="video-stage" id="videoStage">
+        <div class="live-badge" id="liveVisitorsBadge" aria-live="polite">
+          <span class="live-dot"></span>
+          <span id="liveVisitorsCount">0 online</span>
+        </div>
+        <video id="videoEl" controls playsinline preload="metadata"></video>
+      </div>
+      <div class="player-meta">
+        <h1 class="player-title" id="videoTitle">Loading...</h1>
+        <div class="player-actions">
+          <button class="btn-outline" id="editVideoBtn" type="button" hidden aria-hidden="true">Edit</button>
+          <button class="btn-outline" id="copyBtn" type="button">Copy Link</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Upload -->
+  <div class="backdrop" id="uploadModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="uploadModalTitle">Upload Video (MP4 Link)</h2>
+        <button class="close-btn" id="closeUploadBtn" type="button">&times;</button>
+      </div>
+      <input class="field" type="text" id="videoTitleInput" placeholder="Title (optional)" />
+
+      <label class="label" for="videoSlugInput">Kode Tautan (?v=kode)</label>
+      <div class="slug-row">
+        <input class="field" type="text" id="videoSlugInput" placeholder="e.g. clip-01 (kosongkan = auto)" maxlength="40" />
+        <button class="btn-mini" id="randomSlugBtn" type="button">Random</button>
+      </div>
+      <div class="link-preview" id="slugPreview">Preview: ?v=&lt;otomatis&gt;</div>
+      <div class="slug-warning" id="slugWarning"></div>
+
+      <input class="field" type="url" id="videoUrlInput" placeholder="https://example.com/video.mp4" required />
+      <label class="label" for="videoFbInput">Facebook Page URL (optional)</label>
+      <input class="field" type="url" id="videoFbInput" placeholder="https://www.facebook.com/your-page" />
+      <label class="label" for="posterFileInput">Poster Image (from device, optional)</label>
+      <input class="field" type="file" id="posterFileInput" accept="image/*" />
+      <div class="preview-wrap" id="posterPreviewWrap">
+        <img id="posterPreview" alt="Poster preview" />
+      </div>
+      <button class="btn-dark" id="saveVideoBtn" type="button" style="width:100%;">Generate Share Link</button>
+      <div class="share-box" id="shareBox"></div>
+      <div class="status" id="uploadStatus"></div>
+    </div>
+  </div>
+
+  <!-- Modal Edit (internal) -->
+  <div class="backdrop" id="editModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>Edit Video &amp; Link Code</h2>
+        <button class="close-btn" id="closeEditBtn" type="button">&times;</button>
+      </div>
+      <label class="label" for="editTitleInput">Title</label>
+      <input class="field" type="text" id="editTitleInput" placeholder="Title" />
+      <label class="label" for="editSlugInput">Link Code (?v=kode)</label>
+      <input class="field" type="text" id="editSlugInput" placeholder="e.g. clip-baru" maxlength="40" />
+      <label class="label" for="editUrlInput">Video MP4 URL (HTTPS)</label>
+      <input class="field" type="url" id="editUrlInput" placeholder="https://example.com/video.mp4" />
+      <label class="label" for="editFbInput">Facebook Page URL (optional)</label>
+      <input class="field" type="url" id="editFbInput" placeholder="https://www.facebook.com/your-page" />
+      <label class="label" for="editPosterInput">Replace Poster Image (optional)</label>
+      <input class="field" type="file" id="editPosterInput" accept="image/*" />
+      <div class="preview-wrap" id="editPosterPreviewWrap">
+        <img id="editPosterPreview" alt="Edit poster preview" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-dark" id="saveEditBtn" type="button" style="flex:1;">Save Changes</button>
+        <button class="btn-danger" id="deleteVideoBtn" type="button">Delete</button>
+      </div>
+      <div class="status" id="editStatus"></div>
+    </div>
+  </div>
+
+  <script>
+    const FACEBOOK_URL = "https://www.facebook.com/"; // Default fallback URL
+
+    const uploadModal = document.getElementById("uploadModal");
+    const editModal = document.getElementById("editModal");
+    const uploadStatus = document.getElementById("uploadStatus");
+    const editStatus = document.getElementById("editStatus");
+    const shareBox = document.getElementById("shareBox");
+    const brandLink = document.getElementById("brandLink");
+    const fbFollowLink = document.getElementById("fbFollowLink");
+    fbFollowLink.href = FACEBOOK_URL;
+
+    const videoTitleInput = document.getElementById("videoTitleInput");
+    const videoSlugInput = document.getElementById("videoSlugInput");
+    const videoUrlInput = document.getElementById("videoUrlInput");
+    const videoFbInput = document.getElementById("videoFbInput");
+    const slugPreview = document.getElementById("slugPreview");
+    const slugWarning = document.getElementById("slugWarning");
+    const saveVideoBtn = document.getElementById("saveVideoBtn");
+    const uploadModalTitle = document.getElementById("uploadModalTitle");
+
+    const posterFileInput = document.getElementById("posterFileInput");
+    const posterPreviewWrap = document.getElementById("posterPreviewWrap");
+    const posterPreview = document.getElementById("posterPreview");
+
+    const editPosterInput = document.getElementById("editPosterInput");
+    const editPosterPreviewWrap = document.getElementById("editPosterPreviewWrap");
+    const editPosterPreview = document.getElementById("editPosterPreview");
+
+    window.__videyState = {
+      uploadPoster: "",
+      editPoster: null,
+      savedRecordId: "",
+      savedRecordData: null,
+      isUploadSession: false,
+      slugConflict: false,
+      videoStarted: false
+    };
+
+    function setBrandLocked(locked) {
+      window.__videyState.videoStarted = locked;
+      brandLink.classList.toggle("is-locked", locked);
+      brandLink.setAttribute("aria-disabled", locked ? "true" : "false");
+      if (locked) {
+        brandLink.dataset.lockedHref = brandLink.getAttribute("href") || "./";
+        brandLink.removeAttribute("href");
+      } else if (brandLink.dataset.lockedHref) {
+        brandLink.setAttribute("href", brandLink.dataset.lockedHref);
+      }
+    }
+
+    function sanitizeSlugClient(raw) {
+      return String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+    }
+
+    function setSlugWarning(message, isOk = false) {
+      if (!message) {
+        slugWarning.style.display = "none";
+        slugWarning.textContent = "";
+        slugWarning.classList.remove("is-ok");
+        videoSlugInput.classList.remove("is-error");
+        return;
+      }
+      slugWarning.textContent = message;
+      slugWarning.style.display = "block";
+      if (isOk) {
+        slugWarning.classList.add("is-ok");
+        videoSlugInput.classList.remove("is-error");
+      } else {
+        slugWarning.classList.remove("is-ok");
+        videoSlugInput.classList.add("is-error");
+      }
+    }
+
+    function setUploadStatus(msg, isError = false) {
+      uploadStatus.textContent = msg;
+      uploadStatus.classList.toggle("is-error", isError);
+    }
+
+    function updateSlugPreview() {
+      const clean = sanitizeSlugClient(videoSlugInput.value);
+      const base = `${location.origin}${location.pathname}`;
+      slugPreview.textContent = clean
+        ? `Preview: ${base}?v=${encodeURIComponent(clean)}`
+        : `Preview: ${base}?v=<otomatis>`;
+    }
+
+    videoSlugInput.addEventListener("input", () => {
+      updateSlugPreview();
+      if (typeof window.__checkSlugAvailability === "function") {
+        window.__checkSlugAvailability();
+      }
+    });
+
+    document.getElementById("randomSlugBtn").addEventListener("click", () => {
+      const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+      let code = "v-";
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      videoSlugInput.value = code;
+      updateSlugPreview();
+      if (typeof window.__checkSlugAvailability === "function") {
+        window.__checkSlugAvailability();
+      }
+    });
+
+    function compressImageToDataUrl(file, maxWidth = 640, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("File gambar tidak valid."));
+        };
+        img.src = objectUrl;
+      });
+    }
+
+    async function handleImagePick(inputEl, previewEl, wrapEl, statusEl, onDone) {
+      const file = inputEl.files?.[0];
+      if (!file) {
+        onDone("");
+        wrapEl.style.display = "none";
+        return;
+      }
+      if (!file.type.startsWith("image/")) {
+        statusEl.textContent = "Pilih file gambar (JPG, PNG, WEBP).";
+        inputEl.value = "";
+        return;
+      }
+      try {
+        statusEl.textContent = "Memproses gambar...";
+        let dataUrl = await compressImageToDataUrl(file);
+        if (dataUrl.length > 900000) {
+          dataUrl = await compressImageToDataUrl(file, 480, 0.55);
+        }
+        previewEl.src = dataUrl;
+        wrapEl.style.display = "block";
+        onDone(dataUrl);
+        statusEl.textContent = "Gambar siap disimpan.";
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    }
+
+    posterFileInput.addEventListener("change", () =>
+      handleImagePick(posterFileInput, posterPreview, posterPreviewWrap, uploadStatus, (val) => {
+        window.__videyState.uploadPoster = val;
+      })
+    );
+
+    editPosterInput.addEventListener("change", () =>
+      handleImagePick(editPosterInput, editPosterPreview, editPosterPreviewWrap, editStatus, (val) => {
+        window.__videyState.editPoster = val || null;
+      })
+    );
+
+    function openUploadModal() {
+      videoTitleInput.value = "";
+      videoSlugInput.value = "";
+      videoUrlInput.value = "";
+      videoFbInput.value = "";
+      posterFileInput.value = "";
+      posterPreview.removeAttribute("src");
+      posterPreviewWrap.style.display = "none";
+      window.__videyState.uploadPoster = "";
+
+      shareBox.style.display = "none";
+      shareBox.innerHTML = "";
+      setUploadStatus("");
+      setSlugWarning("");
+      uploadModalTitle.textContent = "Upload Video (MP4 Link)";
+      saveVideoBtn.textContent = "Generate Share Link";
+      window.__videyState.savedRecordId = "";
+      window.__videyState.savedRecordData = null;
+      window.__videyState.isUploadSession = true;
+      window.__videyState.slugConflict = false;
+      updateSlugPreview();
+      uploadModal.classList.add("open");
+    }
+
+    function closeUploadModal() {
+      uploadModal.classList.remove("open");
+      window.__videyState.isUploadSession = false;
+      window.__videyState.savedRecordId = "";
+      window.__videyState.savedRecordData = null;
+      window.__videyState.slugConflict = false;
+      setSlugWarning("");
+      shareBox.style.display = "none";
+      shareBox.innerHTML = "";
+    }
+
+    function closeEditModal() {
+      editModal.classList.remove("open");
+      editStatus.textContent = "";
+      editPosterInput.value = "";
+      window.__videyState.editPoster = null;
+    }
+
+    document.getElementById("navUploadBtn").addEventListener("click", openUploadModal);
+    document.getElementById("heroUploadBtn").addEventListener("click", openUploadModal);
+    document.getElementById("closeUploadBtn").addEventListener("click", closeUploadModal);
+    document.getElementById("closeEditBtn").addEventListener("click", closeEditModal);
+    uploadModal.addEventListener("click", (e) => { if (e.target === uploadModal) closeUploadModal(); });
+    editModal.addEventListener("click", (e) => { if (e.target === editModal) closeEditModal(); });
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, push, set, get, update, remove, onValue
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCRLsUubgVtORoxtRXkHvftOLUAjrYfykA",
+      authDomain: "videos-8c271.firebaseapp.com",
+      databaseURL: "https://videos-8c271-default-rtdb.firebaseio.com",
+      projectId: "videos-8c271",
+      storageBucket: "videos-8c271.firebasestorage.app",
+      messagingSenderId: "114410080943",
+      appId: "1:114410080943:web:4ebc7c87612a1bae4c625a"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const homeView = document.getElementById("homeView");
+    const playerView = document.getElementById("playerView");
+    const videoStage = document.getElementById("videoStage");
+    const videoEl = document.getElementById("videoEl");
+    const copyBtn = document.getElementById("copyBtn");
+    const liveVisitorsCount = document.getElementById("liveVisitorsCount");
+    const fbGateCard = document.getElementById("fbGateCard");
+    const fbGateNote = document.getElementById("fbGateNote");
+    const fbUnlockBtn = document.getElementById("fbUnlockBtn");
+
+    const ONLINE_TTL_MS = 7 * 60 * 1000;
+    const HEARTBEAT_MS = 60 * 1000;
+    const PRUNE_MS = 15 * 1000;
+
+    let currentVideoId = "";
+    let currentSourceId = "";
+    let currentVideoData = null;
+    let slugCheckTimer = null;
+    let unsubPresence = null;
+    let activePresenceRef = null;
+    let latestPresenceVal = null;
+    let heartbeatTimer = null;
+    let pruneTimer = null;
+    let presenceToken = 0;
+
+    const getBaseUrl = () => `${location.origin}${location.pathname}`;
+    const isHttpsUrl = (val) => {
+      try { return new URL(val).protocol === "https:"; } catch { return false; }
+    };
+    const sanitizeSlug = (raw) =>
+      String(raw || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+
+    function gateKey(sourceId) {
+      return `videy_fb_gate_${sourceId}`;
+    }
+
+    function getGateState(sourceId) {
+      try {
+        return JSON.parse(localStorage.getItem(gateKey(sourceId)) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function setGateState(sourceId, state) {
+      try {
+        localStorage.setItem(gateKey(sourceId), JSON.stringify(state));
+      } catch {}
+    }
+
+    function showVideoPlayer(data) {
+      fbGateCard.classList.remove("open");
+      videoStage.style.display = "block";
+      videoEl.src = data.videoUrl;
+      const poster = data.posterDataUrl || data.posterUrl;
+      if (poster && (poster.startsWith("data:image/") || isHttpsUrl(poster))) {
+        videoEl.poster = poster;
+      } else {
+        videoEl.removeAttribute("poster");
+      }
+      bindVideoPresence(currentSourceId);
+    }
+
+    function showFbGate(sourceId, data) {
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoStage.style.display = "none";
+      fbGateCard.classList.add("open");
+
+      fbFollowLink.href = isHttpsUrl(data.facebookUrl) ? data.facebookUrl : FACEBOOK_URL;
+
+      const state = getGateState(sourceId);
+      const clicks = Number(state.clicks || 0) + 1;
+      setGateState(sourceId, { ...state, clicks });
+
+      if (state.followed) {
+        fbGateNote.textContent = "Click 2 of 2: Tap Open Video to start playing.";
+      } else {
+        fbGateNote.textContent = `Click 1 of 2: Follow the Facebook page first to unlock playback.`;
+      }
+
+      fbUnlockBtn.onclick = () => {
+        const latest = getGateState(sourceId);
+        if (!latest.followed) {
+          fbGateNote.textContent = "Please tap Follow Facebook first, then click Open Video.";
+          return;
+        }
+        setGateState(sourceId, { ...latest, unlocked: true });
+        showVideoPlayer(data);
+      };
+    }
+
+    fbFollowLink.addEventListener("click", () => {
+      if (!currentSourceId) return;
+      const latest = getGateState(currentSourceId);
+      setGateState(currentSourceId, { ...latest, followed: true });
+      fbGateNote.textContent = "Click 2 of 2: Tap Open Video to start playing.";
+    });
+
+    function randomAliasCode() {
+      const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+      let code = "v-";
+      for (let i = 0; i < 6; i++) {
+        code += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return code;
+    }
+
+    function getSessionId() {
+      let sid = sessionStorage.getItem("videy_sid");
+      if (!sid) {
+        sid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+        sessionStorage.setItem("videy_sid", sid);
+      }
+      return sid;
+    }
+
+    function renderPresenceCount(roomId, token) {
+      if (token !== presenceToken) return;
+      const val = latestPresenceVal;
+      if (!val) {
+        liveVisitorsCount.textContent = "0 online";
+        return;
+      }
+
+      const now = Date.now();
+      let activeCount = 0;
+
+      for (const [sid, data] of Object.entries(val)) {
+        const ts = Number(data?.at || 0);
+        if (ts > 0 && now - ts <= ONLINE_TTL_MS) {
+          activeCount += 1;
+        } else if (roomId) {
+          remove(ref(db, `presence/${roomId}/${sid}`)).catch(() => {});
+        }
+      }
+
+      liveVisitorsCount.textContent = `${activeCount} online`;
+    }
+
+    async function cleanupPresence() {
+      presenceToken += 1;
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      if (pruneTimer) {
+        clearInterval(pruneTimer);
+        pruneTimer = null;
+      }
+      if (typeof unsubPresence === "function") {
+        unsubPresence();
+        unsubPresence = null;
+      }
+      activePresenceRef = null;
+      latestPresenceVal = null;
+      liveVisitorsCount.textContent = "0 online";
+    }
+
+    async function bindVideoPresence(sourceId) {
+      await cleanupPresence();
+      if (!sourceId) return;
+
+      const token = presenceToken;
+      const sid = getSessionId();
+      const roomRef = ref(db, `presence/${sourceId}`);
+      const myRef = ref(db, `presence/${sourceId}/${sid}`);
+      activePresenceRef = myRef;
+
+      const touch = () => set(myRef, { at: Date.now() }).catch(() => {});
+
+      try {
+        await touch();
+        if (token !== presenceToken) return;
+
+        heartbeatTimer = setInterval(() => {
+          if (token === presenceToken && activePresenceRef) {
+            touch();
+          }
+        }, HEARTBEAT_MS);
+
+        unsubPresence = onValue(roomRef, (snap) => {
+          if (token !== presenceToken) return;
+          latestPresenceVal = snap.val();
+          renderPresenceCount(sourceId, token);
+        });
+
+        pruneTimer = setInterval(() => {
+          if (token === presenceToken) {
+            renderPresenceCount(sourceId, token);
+          }
+        }, PRUNE_MS);
+      } catch {
+        if (token === presenceToken) {
+          liveVisitorsCount.textContent = "0 online";
+        }
+      }
+    }
+
+    async function createAliasLink(sourceId) {
+      for (let i = 0; i < 8; i++) {
+        const aliasId = randomAliasCode();
+        if (aliasId === sourceId) continue;
+        const [videoSnap, aliasSnap] = await Promise.all([
+          get(ref(db, `videos/${aliasId}`)),
+          get(ref(db, `aliases/${aliasId}`))
+        ]);
+        if (!videoSnap.exists() && !aliasSnap.exists()) {
+          await set(ref(db, `aliases/${aliasId}`), {
+            targetId: sourceId,
+            createdAt: Date.now()
+          });
+          return aliasId;
+        }
+      }
+      const pushed = push(ref(db, "aliases"));
+      await set(pushed, {
+        targetId: sourceId,
+        createdAt: Date.now()
+      });
+      return pushed.key;
+    }
+
+    videoEl.addEventListener("play", () => setBrandLocked(true));
+    videoEl.addEventListener("playing", () => setBrandLocked(true));
+
+    window.__checkSlugAvailability = () => {
+      clearTimeout(slugCheckTimer);
+      const raw = videoSlugInput.value.trim();
+      const clean = sanitizeSlug(raw);
+
+      if (!raw) {
+        window.__videyState.slugConflict = false;
+        setSlugWarning("");
+        return;
+      }
+      if (clean.length < 3) {
+        window.__videyState.slugConflict = false;
+        setSlugWarning("Peringatan: Kode tautan minimal 3 karakter (huruf, angka, - atau _).");
+        return;
+      }
+
+      slugCheckTimer = setTimeout(async () => {
+        try {
+          const [videoSnap, aliasSnap] = await Promise.all([
+            get(ref(db, `videos/${clean}`)),
+            get(ref(db, `aliases/${clean}`))
+          ]);
+          if (videoSlugInput.value.trim() === "" || sanitizeSlug(videoSlugInput.value) !== clean) return;
+
+          if (videoSnap.exists() || aliasSnap.exists()) {
+            window.__videyState.slugConflict = true;
+            setSlugWarning(`Peringatan: Kode "${clean}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
+          } else {
+            window.__videyState.slugConflict = false;
+            setSlugWarning(`Kode "${clean}" tersedia.`, true);
+          }
+        } catch {
+          window.__videyState.slugConflict = false;
+        }
+      }, 300);
+    };
+
+    function renderShareResult(recordId, recordData) {
+      const shareUrl = `${getBaseUrl()}?v=${encodeURIComponent(recordId)}`;
+      shareBox.innerHTML = "";
+
+      const label = document.createElement("div");
+      label.textContent = "Share link:";
+      shareBox.appendChild(label);
+
+      const link = document.createElement("a");
+      link.href = shareUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = shareUrl;
+      shareBox.appendChild(link);
+
+      const actions = document.createElement("div");
+      actions.className = "share-actions";
+
+      const copyShareBtn = document.createElement("button");
+      copyShareBtn.type = "button";
+      copyShareBtn.className = "btn-mini";
+      copyShareBtn.textContent = "Copy New Link";
+      copyShareBtn.addEventListener("click", async () => {
+        copyShareBtn.disabled = true;
+        try {
+          const aliasId = await createAliasLink(recordId);
+          const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
+          await navigator.clipboard.writeText(rotatedUrl);
+          link.href = rotatedUrl;
+          link.textContent = rotatedUrl;
+          copyShareBtn.textContent = "Copied!";
+        } catch {
+          copyShareBtn.textContent = "Failed";
+        } finally {
+          copyShareBtn.disabled = false;
+          setTimeout(() => (copyShareBtn.textContent = "Copy New Link"), 1500);
+        }
+      });
+      actions.appendChild(copyShareBtn);
+
+      if (window.__videyState.isUploadSession) {
+        const editCodeBtn = document.createElement("button");
+        editCodeBtn.type = "button";
+        editCodeBtn.className = "btn-mini";
+        editCodeBtn.textContent = "Edit Kode Link";
+        editCodeBtn.addEventListener("click", () => {
+          if (!window.__videyState.isUploadSession) return;
+          uploadModalTitle.textContent = "Edit Kode Tautan & Video";
+          saveVideoBtn.textContent = "Simpan Perubahan Link";
+          videoTitleInput.value = recordData.title || "";
+          videoSlugInput.value = recordId;
+          videoUrlInput.value = recordData.videoUrl || "";
+          videoFbInput.value = recordData.facebookUrl || "";
+          updateSlugPreview();
+          setSlugWarning(`Peringatan: Kode "${recordId}" adalah kode saat ini. Ubah dengan kode baru.`);
+          setUploadStatus("Masukkan kode tautan baru lalu klik Simpan Perubahan Link.");
+        });
+        actions.appendChild(editCodeBtn);
+      }
+
+      shareBox.appendChild(actions);
+      shareBox.style.display = "block";
+    }
+
+    copyBtn.addEventListener("click", async () => {
+      if (!currentSourceId || !currentVideoData?.videoUrl) {
+        try {
+          await navigator.clipboard.writeText(location.href);
+          copyBtn.textContent = "Copied!";
+        } catch {
+          copyBtn.textContent = "Copy failed";
+        }
+        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1600);
+        return;
+      }
+
+      copyBtn.disabled = true;
+      try {
+        const aliasId = await createAliasLink(currentSourceId);
+        const rotatedUrl = `${getBaseUrl()}?v=${encodeURIComponent(aliasId)}`;
+        await navigator.clipboard.writeText(rotatedUrl);
+        currentVideoId = aliasId;
+        history.replaceState({}, "", rotatedUrl);
+        copyBtn.textContent = "Copied new link!";
+      } catch {
+        copyBtn.textContent = "Copy failed";
+      } finally {
+        copyBtn.disabled = false;
+        setTimeout(() => (copyBtn.textContent = "Copy Link"), 1800);
+      }
+    });
+
+    videoEl.addEventListener("error", () => {
+      if (!currentSourceId) return;
+      document.getElementById("videoTitle").textContent =
+        `${currentVideoData?.title || "Video"} — Gagal memuat stream`;
+    });
+
+    async function loadHomeHero() {
+      currentVideoId = "";
+      currentSourceId = "";
+      currentVideoData = null;
+      fbGateCard.classList.remove("open");
+      videoStage.style.display = "block";
+      await cleanupPresence();
+      setBrandLocked(false);
+      homeView.style.display = "flex";
+      playerView.style.display = "none";
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      document.title = "videy — Free and simple video hosting.";
+    }
+
+    async function loadPlayer(videoId) {
+      homeView.style.display = "none";
+      playerView.style.display = "block";
+      setBrandLocked(false);
+      window.__videyState.isUploadSession = false;
+
+      const titleEl = document.getElementById("videoTitle");
+      titleEl.textContent = "Loading...";
+
+      try {
+        let sourceId = videoId;
+        let snap = await get(ref(db, `videos/${sourceId}`));
+
+        if (!snap.exists()) {
+          const aliasSnap = await get(ref(db, `aliases/${videoId}`));
+          if (aliasSnap.exists() && aliasSnap.val()?.targetId) {
+            sourceId = aliasSnap.val().targetId;
+            snap = await get(ref(db, `videos/${sourceId}`));
+          }
+        }
+
+        if (snap.exists() && isHttpsUrl(snap.val()?.videoUrl)) {
+          const data = snap.val();
+          currentVideoId = videoId;
+          currentSourceId = sourceId;
+          currentVideoData = data;
+          titleEl.textContent = data.title || "Video";
+          document.title = `${data.title || "Video"} — videy`;
+          fbFollowLink.href = isHttpsUrl(data.facebookUrl) ? data.facebookUrl : FACEBOOK_URL;
+
+          const gate = getGateState(sourceId);
+          if (gate.unlocked) {
+            showVideoPlayer(data);
+          } else {
+            await cleanupPresence();
+            showFbGate(sourceId, data);
+          }
+        } else {
+          currentVideoId = "";
+          currentSourceId = "";
+          currentVideoData = null;
+          fbGateCard.classList.remove("open");
+          videoStage.style.display = "block";
+          await cleanupPresence();
+          videoEl.removeAttribute("src");
+          titleEl.textContent = "Video not found.";
+        }
+      } catch {
+        currentVideoId = "";
+        currentSourceId = "";
+        currentVideoData = null;
+        fbGateCard.classList.remove("open");
+        videoStage.style.display = "block";
+        await cleanupPresence();
+        videoEl.removeAttribute("src");
+        titleEl.textContent = "Gagal memuat video.";
+      }
+    }
+
+    async function renderRoute() {
+      const videoId = new URLSearchParams(location.search).get("v");
+      if (videoId) await loadPlayer(videoId);
+      else await loadHomeHero();
+
+      if (window._Hasync) {
+        window._Hasync.push(["Histats.track_hits", ""]);
+      }
+    }
+
+    function navigateTo(url) {
+      history.pushState({}, "", url);
+      renderRoute();
+    }
+
+    brandLink.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (window.__videyState.videoStarted) return;
+      navigateTo(getBaseUrl());
+    });
+    window.addEventListener("popstate", renderRoute);
+
+    saveVideoBtn.addEventListener("click", async () => {
+      const title = videoTitleInput.value.trim() || "Video";
+      const rawSlug = videoSlugInput.value.trim();
+      const videoUrl = videoUrlInput.value.trim();
+      const rawFbUrl = videoFbInput.value.trim();
+
+      if (!isHttpsUrl(videoUrl)) {
+        setUploadStatus("Masukkan URL MP4 HTTPS yang valid.", true);
+        return;
+      }
+
+      if (rawFbUrl && !isHttpsUrl(rawFbUrl)) {
+        setUploadStatus("URL Facebook harus menggunakan HTTPS yang valid.", true);
+        return;
+      }
+
+      const cleanSlug = sanitizeSlug(rawSlug);
+      if (rawSlug && cleanSlug.length < 3) {
+        setSlugWarning("Peringatan: Kode tautan minimal 3 karakter (huruf, angka, - atau _).");
+        setUploadStatus("Kode tautan minimal 3 karakter.", true);
+        return;
+      }
+
+      saveVideoBtn.disabled = true;
+
+      try {
+        const existingId = window.__videyState.savedRecordId;
+        const existingData = window.__videyState.savedRecordData;
+        const posterToSave = window.__videyState.uploadPoster || existingData?.posterDataUrl || "";
+
+        const payload = {
+          title,
+          videoUrl,
+          facebookUrl: rawFbUrl || existingData?.facebookUrl || "",
+          posterDataUrl: posterToSave,
+          createdAt: existingData?.createdAt || Date.now(),
+          ...(existingId ? { updatedAt: Date.now() } : {})
+        };
+
+        let finalId = "";
+
+        if (existingId) {
+          const targetSlug = cleanSlug || existingId;
+          if (targetSlug === existingId) {
+            setSlugWarning(`Peringatan: Kode "${targetSlug}" sama dengan kode sebelumnya. Gunakan kode lain.`);
+            setUploadStatus(`Peringatan: Kode "${targetSlug}" sama dengan kode sebelumnya.`, true);
+            return;
+          }
+          const [videoConflict, aliasConflict] = await Promise.all([
+            get(ref(db, `videos/${targetSlug}`)),
+            get(ref(db, `aliases/${targetSlug}`))
+          ]);
+          if (videoConflict.exists() || aliasConflict.exists()) {
+            setSlugWarning(`Peringatan: Kode "${targetSlug}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
+            setUploadStatus(`Peringatan: Kode "${targetSlug}" sudah dipakai.`, true);
+            return;
+          }
+          await set(ref(db, `videos/${targetSlug}`), payload);
+          await remove(ref(db, `videos/${existingId}`));
+          finalId = targetSlug;
+        } else {
+          let targetRef;
+          if (cleanSlug) {
+            targetRef = ref(db, `videos/${cleanSlug}`);
+            const [videoConflict, aliasConflict] = await Promise.all([
+              get(targetRef),
+              get(ref(db, `aliases/${cleanSlug}`))
+            ]);
+            if (videoConflict.exists() || aliasConflict.exists()) {
+              setSlugWarning(`Peringatan: Kode "${cleanSlug}" sudah digunakan sebelumnya. Silakan gunakan kode lain.`);
+              setUploadStatus(`Peringatan: Kode "${cleanSlug}" sudah dipakai.`, true);
+              return;
+            }
+          } else {
+            targetRef = push(ref(db, "videos"));
+          }
+          await set(targetRef, payload);
+          finalId = targetRef.key;
+        }
+
+        window.__videyState.savedRecordId = finalId;
+        window.__videyState.savedRecordData = payload;
+        window.__videyState.slugConflict = false;
+        videoSlugInput.value = finalId;
+        updateSlugPreview();
+        setSlugWarning("");
+
+        renderShareResult(finalId, payload);
+        setUploadStatus(existingId ? "Kode tautan berhasil diperbarui." : "Saved.");
+      } catch (err) {
+        setUploadStatus(err.message, true);
+      } finally {
+        saveVideoBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("editVideoBtn").addEventListener("click", () => {
+      if (!currentSourceId || !currentVideoData) return;
+      document.getElementById("editTitleInput").value = currentVideoData.title || "";
+      document.getElementById("editSlugInput").value = currentSourceId;
+      document.getElementById("editUrlInput").value = currentVideoData.videoUrl || "";
+      document.getElementById("editFbInput").value = currentVideoData.facebookUrl || "";
+      const existingPoster = currentVideoData.posterDataUrl || currentVideoData.posterUrl || "";
+      if (existingPoster) {
+        editPosterPreview.src = existingPoster;
+        editPosterPreviewWrap.style.display = "block";
+      } else {
+        editPosterPreviewWrap.style.display = "none";
+      }
+      window.__videyState.editPoster = null;
+      editStatus.textContent = "";
+      editModal.classList.add("open");
+    });
+
+    document.getElementById("saveEditBtn").addEventListener("click", async () => {
+      if (!currentSourceId || !currentVideoData) return;
+      const newTitle = document.getElementById("editTitleInput").value.trim() || "Video";
+      const newSlug = sanitizeSlug(document.getElementById("editSlugInput").value);
+      const newUrl = document.getElementById("editUrlInput").value.trim();
+      const newFbUrl = document.getElementById("editFbInput").value.trim();
+      const btn = document.getElementById("saveEditBtn");
+
+      if (!isHttpsUrl(newUrl)) {
+        editStatus.textContent = "URL MP4 harus HTTPS yang valid.";
+        return;
+      }
+      if (newFbUrl && !isHttpsUrl(newFbUrl)) {
+        editStatus.textContent = "URL Facebook harus HTTPS yang valid.";
+        return;
+      }
+      if (!newSlug || newSlug.length < 3) {
+        editStatus.textContent = "Kode link minimal 3 karakter (huruf, angka, - atau _).";
+        return;
+      }
+
+      btn.disabled = true;
+      editStatus.textContent = "Menyimpan perubahan...";
+
+      try {
+        const payload = {
+          title: newTitle,
+          videoUrl: newUrl,
+          facebookUrl: newFbUrl,
+          posterDataUrl: window.__videyState.editPoster !== null
+            ? window.__videyState.editPoster
+            : (currentVideoData.posterDataUrl || currentVideoData.posterUrl || ""),
+          createdAt: currentVideoData.createdAt || Date.now(),
+          updatedAt: Date.now()
+        };
+
+        const oldRef = ref(db, `videos/${currentSourceId}`);
+        if (newSlug === currentSourceId) {
+          await update(oldRef, payload);
+        } else {
+          const newRef = ref(db, `videos/${newSlug}`);
+          const [videoConflict, aliasConflict] = await Promise.all([
+            get(newRef),
+            get(ref(db, `aliases/${newSlug}`))
+          ]);
+          if (videoConflict.exists() || aliasConflict.exists()) {
+            editStatus.textContent = `Peringatan: Kode "${newSlug}" sudah digunakan sebelumnya.`;
+            return;
+          }
+          await set(newRef, payload);
+          await remove(oldRef);
+        }
+
+        closeEditModal();
+        navigateTo(`${getBaseUrl()}?v=${encodeURIComponent(newSlug)}`);
+      } catch (err) {
+        editStatus.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("deleteVideoBtn").addEventListener("click", async () => {
+      if (!currentSourceId) return;
+      if (!confirm(`Hapus video "${currentVideoData?.title || currentSourceId}"?`)) return;
+      try {
+        await remove(ref(db, `videos/${currentSourceId}`));
+        closeEditModal();
+        navigateTo(getBaseUrl());
+      } catch (err) {
+        editStatus.textContent = err.message;
+      }
+    });
+
+    renderRoute();
+  </script>
+
+  <!-- Histats.com  START  (aync)-->
+  <script type="text/javascript">var _Hasync= _Hasync|| [];
+  _Hasync.push(['Histats.start', '1,4717968,4,0,0,0,00010000']);
+  _Hasync.push(['Histats.fasi', '1']);
+  _Hasync.push(['Histats.track_hits', '']);
+  (function() {
+  var hs = document.createElement('script'); hs.type = 'text/javascript'; hs.async = true;
+  hs.src = ('//s10.histats.com/js15_as.js');
+  (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(hs);
+  })();</script>
+  <noscript><a href="/" target="_blank"><img  src="//sstatic1.histats.com/0.gif?4717968&101" alt="free stats" border="0"></a></noscript>
+  <!-- Histats.com  END  -->
+</body>
+</html>
